@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>我的抖音热点</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0;">
+    <iframe id="dify-frame" src="" style="width:100vw; height:100vh; border:none;"></iframe>
+
+    <script>
+        // --- 配置区 ---
+        const DIFY_API_KEY = "app-GGvcKLgE91AbWGeGMXhypy0F"; // 请替换为您的真实 API Key
+        const WORKFLOW_ID = "PZmLxSIP2yaI5ZlH";  // 请替换为您的真实 Workflow ID
+        const BASE_URL = "https://api.dify.ai/v1"; // Dify Cloud API 基础地址
+        // --- 配置区结束 ---
+
+        const iframe = document.getElementById('dify-frame');
+
+        // 1. 定义调用 Dify Workflow 的函数
+        async function callDifyWorkflow() {
+            const url = `${BASE_URL}/workflows/run/${WORKFLOW_ID}`;
+            const headers = {
+                "Authorization": `Bearer ${DIFY_API_KEY}`,
+                "Content-Type": "application/json"
+            };
+            // 如果您的 Workflow 需要输入，可以在这里添加
+            const body = JSON.stringify({ 
+                // inputs: { /* 您的输入参数 */ }, 
+                response_mode: "blocking", // 等待 Workflow 执行完成
+                user: "web_user" // 用户标识，可自定义
+            });
+
+            try {
+                console.log("Calling Dify Workflow...");
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: headers,
+                    body: body
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log("Dify API Response:", data);
+
+                // 2. 从返回的数据中提取 HTML 内容
+                // 假设您的 End 节点输出变量名为 'result'
+                const htmlContent = data.data.outputs.result;
+
+                // 3. 将 HTML 内容写入 iframe
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                iframeDoc.open();
+                iframeDoc.write(htmlContent);
+                iframeDoc.close();
+
+            } catch (error) {
+                console.error("Error calling Dify Workflow:", error);
+                // 在 iframe 中显示错误信息
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                iframeDoc.open();
+                iframeDoc.write(`<pre>Error: ${error.message}</pre>`);
+                iframeDoc.close();
+            }
+        }
+
+        // 4. 页面加载完成后调用函数
+        window.addEventListener('load', callDifyWorkflow);
+    </script>
+</body>
+</html>
